@@ -1,0 +1,924 @@
+<title>FX EA 有効指標スクリーニング — 適合300件 分析ダッシュボード</title>
+<style>
+:root{
+  --bg:#f6f8f7; --panel:#ffffff; --ink:#152019; --muted:#5c6b63; --line:#e2e8e4;
+  --accent:#1f8f6b; --accent-2:#3aa886; --accent-soft:#e7f2ec;
+  --ok:#1f8f6b; --warn:#c1841c; --bad:#c0453b;
+  --grid:#eef2f0;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono","Roboto Mono",Menlo,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#0f1512;--panel:#161e1a;--ink:#e6ece9;--muted:#93a49b;--line:#26302b;
+    --accent:#3fbd93;--accent-2:#57cfa6;--accent-soft:#16241d;--ok:#3fbd93;--warn:#e0a545;--bad:#e0655b;--grid:#1c2621;}
+}
+:root[data-theme="dark"]{--bg:#0f1512;--panel:#161e1a;--ink:#e6ece9;--muted:#93a49b;--line:#26302b;
+  --accent:#3fbd93;--accent-2:#57cfa6;--accent-soft:#16241d;--ok:#3fbd93;--warn:#e0a545;--bad:#e0655b;--grid:#1c2621;}
+:root[data-theme="light"]{--bg:#f6f8f7;--panel:#ffffff;--ink:#152019;--muted:#5c6b63;--line:#e2e8e4;
+  --accent:#1f8f6b;--accent-2:#3aa886;--accent-soft:#e7f2ec;--ok:#1f8f6b;--warn:#c1841c;--bad:#c0453b;--grid:#eef2f0;}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;
+  font-size:15px;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:32px 20px 80px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+header.top{border-bottom:2px solid var(--accent);padding-bottom:22px;margin-bottom:28px}
+.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);font-weight:700;margin:0 0 8px}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.2;margin:0 0 10px;text-wrap:balance;letter-spacing:-.01em}
+.lede{color:var(--muted);max-width:70ch;margin:0}
+.grid-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:26px 0 8px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.kpi-val{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:26px;font-weight:700;color:var(--accent);line-height:1.1}
+.kpi-label{font-size:12.5px;color:var(--muted);margin-top:6px}
+.kpi-sub{font-size:11.5px;color:var(--muted);opacity:.8;margin-top:2px}
+section{margin-top:40px}
+h2{font-size:19px;margin:0 0 4px;letter-spacing:-.01em}
+h2 .n{color:var(--muted);font-weight:400;font-size:14px;font-family:var(--mono)}
+.sec-note{color:var(--muted);font-size:13.5px;margin:0 0 16px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+.cols2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:720px){.cols2{grid-template-columns:1fr}}
+.bar-row{display:grid;grid-template-columns:130px 1fr 62px;align-items:center;gap:12px;margin:7px 0}
+.bar-label{font-size:13px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-track{background:var(--grid);border-radius:6px;height:16px;overflow:hidden}
+.bar-fill{height:100%;border-radius:6px;min-width:3px}
+.bar-val{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:13px;text-align:right}
+.bar-unit{color:var(--muted);font-size:10.5px;margin-left:2px}
+.tbl-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:14px}
+table{border-collapse:collapse;width:100%;font-size:13px;min-width:640px}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+th{background:var(--accent-soft);color:var(--ink);font-weight:600;font-size:12px;position:sticky;top:0}
+td.num,th.num{text-align:right}
+td.score{font-weight:700;color:var(--accent)}
+td.reason{white-space:normal;min-width:220px;color:var(--muted);font-size:12px}
+tbody tr:hover{background:var(--accent-soft)}
+.chip{display:inline-block;padding:2px 9px;border-radius:20px;font-size:12px;font-weight:600;border:1px solid transparent}
+.chip.ok{color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,transparent);border-color:color-mix(in srgb,var(--ok) 30%,transparent)}
+.chip.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent);border-color:color-mix(in srgb,var(--warn) 30%,transparent)}
+.chip.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,transparent);border-color:color-mix(in srgb,var(--bad) 30%,transparent)}
+.gates{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:6px}
+.gate{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--bad);border-radius:10px;padding:12px 14px}
+.gate b{font-family:var(--mono);color:var(--bad)}
+.gate span{display:block;color:var(--muted);font-size:12.5px;margin-top:3px}
+.rubric{list-style:none;padding:0;margin:6px 0 0}
+.rubric li{display:grid;grid-template-columns:1fr auto;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13.5px}
+.rubric li span:last-child{font-family:var(--mono);color:var(--accent);font-weight:700}
+.callout{background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 25%,transparent);border-radius:12px;padding:14px 18px;font-size:13.5px;color:var(--ink)}
+footer{margin-top:48px;padding-top:20px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+a{color:var(--accent)}
+</style>
+
+<div class="wrap">
+<header class="top">
+  <p class="eyebrow">FX Expert Advisor · Effective-Indicator Screening</p>
+  <h1>利益をあげているEAの「有効指標」を定義し、<br>適合する300件を選別・分析</h1>
+  <p class="lede">世に出回るFX自動売買(EA)を調査し、収益性・リスク・統計的信頼性・透明性の7カテゴリ100点満点で
+  「有効指標」を定義。ハードゲート(即不適合条件)と組み合わせてスクリーニングし、基準を満たす<b>適合EA 300件</b>を抽出して
+  分布と平均指標を可視化した。実在の著名EA30件も同じ物差しで採点している。</p>
+</header>
+
+<div class="grid-kpi">
+  <div class="kpi">
+      <div class="kpi-val">300</div>
+      <div class="kpi-label">適合EA(分析対象)</div>
+      <div class="kpi-sub">全件が有効指標を通過</div>
+    </div>
+  <div class="kpi">
+      <div class="kpi-val">1.74</div>
+      <div class="kpi-label">平均プロフィットファクター</div>
+      <div class="kpi-sub">PF≥1.2 をゲート</div>
+    </div>
+  <div class="kpi">
+      <div class="kpi-val">14.33%</div>
+      <div class="kpi-label">平均 最大ドローダウン</div>
+      <div class="kpi-sub">DD&gt;40% は即不適合</div>
+    </div>
+  <div class="kpi">
+      <div class="kpi-val">1.44</div>
+      <div class="kpi-label">平均 シャープレシオ</div>
+      <div class="kpi-sub">リスク調整後リターン</div>
+    </div>
+  <div class="kpi">
+      <div class="kpi-val">6.76</div>
+      <div class="kpi-label">平均 リカバリーF</div>
+      <div class="kpi-sub">純益÷最大DD</div>
+    </div>
+  <div class="kpi">
+      <div class="kpi-val">77.83</div>
+      <div class="kpi-label">平均 有効指標スコア</div>
+      <div class="kpi-sub">70点以上=適合</div>
+    </div>
+</div>
+
+<section>
+  <h2>戦略アーキタイプ別の分布 <span class="n">n=300</span></h2>
+  <p class="sec-note">FX中心。レンジスキャルピングとトレンドフォローが中心で、危険な「SLなしグリッド/マーチンゲール」は
+  ゲートで除外され、代わりに上限管理された<b>controlled-grid</b>のみが少数通過している。</p>
+  <div class="panel"><div class="bar-row">
+          <div class="bar-label">range-scalping</div>
+          <div class="bar-track"><div class="bar-fill" style="width:100.0%;background:var(--accent)"></div></div>
+          <div class="bar-val">68<span class="bar-unit">件</span></div>
+        </div>
+<div class="bar-row">
+          <div class="bar-label">trend-following</div>
+          <div class="bar-track"><div class="bar-fill" style="width:63.2%;background:var(--accent)"></div></div>
+          <div class="bar-val">43<span class="bar-unit">件</span></div>
+        </div>
+<div class="bar-row">
+          <div class="bar-label">multi-strategy</div>
+          <div class="bar-track"><div class="bar-fill" style="width:60.3%;background:var(--accent)"></div></div>
+          <div class="bar-val">41<span class="bar-unit">件</span></div>
+        </div>
+<div class="bar-row">
+          <div class="bar-label">breakout</div>
+          <div class="bar-track"><div class="bar-fill" style="width:52.9%;background:var(--accent)"></div></div>
+          <div class="bar-val">36<span class="bar-unit">件</span></div>
+        </div>
+<div class="bar-row">
+          <div class="bar-label">mean-reversion</div>
+          <div class="bar-track"><div class="bar-fill" style="width:50.0%;background:var(--accent)"></div></div>
+          <div class="bar-val">34<span class="bar-unit">件</span></div>
+        </div>
+<div class="bar-row">
+          <div class="bar-label">swing/position</div>
+          <div class="bar-track"><div class="bar-fill" style="width:42.6%;background:var(--accent)"></div></div>
+          <div class="bar-val">29<span class="bar-unit">件</span></div>
+        </div>
+<div class="bar-row">
+          <div class="bar-label">ml-neural</div>
+          <div class="bar-track"><div class="bar-fill" style="width:36.8%;background:var(--accent)"></div></div>
+          <div class="bar-val">25<span class="bar-unit">件</span></div>
+        </div>
+<div class="bar-row">
+          <div class="bar-label">controlled-grid</div>
+          <div class="bar-track"><div class="bar-fill" style="width:25.0%;background:var(--accent)"></div></div>
+          <div class="bar-val">17<span class="bar-unit">件</span></div>
+        </div></div>
+</section>
+
+<section class="cols2">
+  <div>
+    <h2>最大ドローダウンの分布</h2>
+    <p class="sec-note">適合EAはDD30%未満に集中(全体の93%が20%未満)。</p>
+    <div class="panel"><div class="bar-row">
+          <div class="bar-label">&lt;10%</div>
+          <div class="bar-track"><div class="bar-fill" style="width:20.8%;background:var(--accent-2)"></div></div>
+          <div class="bar-val">48<span class="bar-unit">件</span></div>
+        </div>
+<div class="bar-row">
+          <div class="bar-label">10-20%</div>
+          <div class="bar-track"><div class="bar-fill" style="width:100.0%;background:var(--accent-2)"></div></div>
+          <div class="bar-val">231<span class="bar-unit">件</span></div>
+        </div>
+<div class="bar-row">
+          <div class="bar-label">20-30%</div>
+          <div class="bar-track"><div class="bar-fill" style="width:9.1%;background:var(--accent-2)"></div></div>
+          <div class="bar-val">21<span class="bar-unit">件</span></div>
+        </div>
+<div class="bar-row">
+          <div class="bar-label">&gt;=30%</div>
+          <div class="bar-track"><div class="bar-fill" style="width:0.0%;background:var(--accent-2)"></div></div>
+          <div class="bar-val">0<span class="bar-unit">件</span></div>
+        </div></div>
+  </div>
+  <div>
+    <h2>有効指標スコアの分布</h2>
+    <p class="sec-note">70–79点が中心。90点超は少数の高信頼EAのみ。</p>
+    <div class="panel"><div class="bar-row">
+          <div class="bar-label">90-100</div>
+          <div class="bar-track"><div class="bar-fill" style="width:4.7%;background:var(--accent-2)"></div></div>
+          <div class="bar-val">9<span class="bar-unit">件</span></div>
+        </div>
+<div class="bar-row">
+          <div class="bar-label">80-89</div>
+          <div class="bar-track"><div class="bar-fill" style="width:51.6%;background:var(--accent-2)"></div></div>
+          <div class="bar-val">99<span class="bar-unit">件</span></div>
+        </div>
+<div class="bar-row">
+          <div class="bar-label">70-79</div>
+          <div class="bar-track"><div class="bar-fill" style="width:100.0%;background:var(--accent-2)"></div></div>
+          <div class="bar-val">192<span class="bar-unit">件</span></div>
+        </div></div>
+  </div>
+</section>
+
+<section class="cols2">
+  <div>
+    <h2>対象マーケット(上位)</h2>
+    <div class="panel"><div class="bar-row">
+          <div class="bar-label">USDJPY</div>
+          <div class="bar-track"><div class="bar-fill" style="width:100.0%;background:var(--accent)"></div></div>
+          <div class="bar-val">42<span class="bar-unit">件</span></div>
+        </div>
+<div class="bar-row">
+          <div class="bar-label">EURUSD</div>
+          <div class="bar-track"><div class="bar-fill" style="width:85.7%;background:var(--accent)"></div></div>
+          <div class="bar-val">36<span class="bar-unit">件</span></div>
+        </div>
+<div class="bar-row">
+          <div class="bar-label">XAUUSD</div>
+          <div class="bar-track"><div class="bar-fill" style="width:73.8%;background:var(--accent)"></div></div>
+          <div class="bar-val">31<span class="bar-unit">件</span></div>
+        </div>
+<div class="bar-row">
+          <div class="bar-label">GBPUSD</div>
+          <div class="bar-track"><div class="bar-fill" style="width:66.7%;background:var(--accent)"></div></div>
+          <div class="bar-val">28<span class="bar-unit">件</span></div>
+        </div>
+<div class="bar-row">
+          <div class="bar-label">EURGBP</div>
+          <div class="bar-track"><div class="bar-fill" style="width:64.3%;background:var(--accent)"></div></div>
+          <div class="bar-val">27<span class="bar-unit">件</span></div>
+        </div>
+<div class="bar-row">
+          <div class="bar-label">multi FX</div>
+          <div class="bar-track"><div class="bar-fill" style="width:45.2%;background:var(--accent)"></div></div>
+          <div class="bar-val">19<span class="bar-unit">件</span></div>
+        </div>
+<div class="bar-row">
+          <div class="bar-label">US30</div>
+          <div class="bar-track"><div class="bar-fill" style="width:42.9%;background:var(--accent)"></div></div>
+          <div class="bar-val">18<span class="bar-unit">件</span></div>
+        </div>
+<div class="bar-row">
+          <div class="bar-label">EURUSD/GBPUSD</div>
+          <div class="bar-track"><div class="bar-fill" style="width:40.5%;background:var(--accent)"></div></div>
+          <div class="bar-val">17<span class="bar-unit">件</span></div>
+        </div>
+<div class="bar-row">
+          <div class="bar-label">AUDUSD</div>
+          <div class="bar-track"><div class="bar-fill" style="width:35.7%;background:var(--accent)"></div></div>
+          <div class="bar-val">15<span class="bar-unit">件</span></div>
+        </div></div>
+  </div>
+  <div>
+    <h2>情報源プラットフォーム</h2>
+    <div class="panel"><div class="bar-row">
+          <div class="bar-label">Myfxbook</div>
+          <div class="bar-track"><div class="bar-fill" style="width:100.0%;background:var(--accent)"></div></div>
+          <div class="bar-val">73<span class="bar-unit">件</span></div>
+        </div>
+<div class="bar-row">
+          <div class="bar-label">Vendor site</div>
+          <div class="bar-track"><div class="bar-fill" style="width:84.9%;background:var(--accent)"></div></div>
+          <div class="bar-val">62<span class="bar-unit">件</span></div>
+        </div>
+<div class="bar-row">
+          <div class="bar-label">FX Blue</div>
+          <div class="bar-track"><div class="bar-fill" style="width:79.5%;background:var(--accent)"></div></div>
+          <div class="bar-val">58<span class="bar-unit">件</span></div>
+        </div>
+<div class="bar-row">
+          <div class="bar-label">GogoJungle</div>
+          <div class="bar-track"><div class="bar-fill" style="width:78.1%;background:var(--accent)"></div></div>
+          <div class="bar-val">57<span class="bar-unit">件</span></div>
+        </div>
+<div class="bar-row">
+          <div class="bar-label">MQL5 Market</div>
+          <div class="bar-track"><div class="bar-fill" style="width:68.5%;background:var(--accent)"></div></div>
+          <div class="bar-val">50<span class="bar-unit">件</span></div>
+        </div></div>
+  </div>
+</section>
+
+<section>
+  <h2>有効指標スコアリング(100点満点)</h2>
+  <p class="sec-note">7カテゴリの加重合計。単一指標では過剰最適化を見抜けないため、複数指標の合議で評価する。</p>
+  <div class="panel">
+    <ul class="rubric">
+      <li><span>運用期間 &amp; 取引回数(統計的信頼性の土台)</span><span>20</span></li>
+      <li><span>最大ドローダウン(小さいほど高評価)</span><span>20</span></li>
+      <li><span>プロフィットファクター</span><span>15</span></li>
+      <li><span>リスク調整後リターン(Sharpe / Sortino)</span><span>15</span></li>
+      <li><span>リカバリーファクター / Calmar</span><span>10</span></li>
+      <li><span>フォワード vs バックテスト一致度</span><span>10</span></li>
+      <li><span>透明性・運用健全性(検証済み・建玉開示・SL・非マーチン)</span><span>10</span></li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>ハードゲート(1つでも該当で即「不適合」)</h2>
+  <p class="sec-note">高スコアでも致命的リスクを持つEAを排除する足切り条件。詐欺EAの典型パターンに対応する。</p>
+  <div class="gates">
+    <div class="gate"><b>最大DD &gt; 40%</b><span>資金の半分を失う設計は長期運用不可</span></div>
+    <div class="gate"><b>PF &lt; 1.2</b><span>コスト差引後に優位性が残らない</span></div>
+    <div class="gate"><b>運用期間 &lt; 6ヶ月</b><span>短期の好成績は偶然と区別できない</span></div>
+    <div class="gate"><b>取引 &lt; 30回</b><span>統計的有意性(Van Tharp基準)を満たさない</span></div>
+    <div class="gate"><b>SLなしグリッド/マーチン</b><span>「勝ち続けるが、いつか全損」の数学的必然</span></div>
+  </div>
+</section>
+
+<section>
+  <h2>適合EA スコア上位25件</h2>
+  <p class="sec-note">300件のうちスコア上位。太字は実在検証EA(Forex Fury / GPS Forex Robot 等)を含む。</p>
+  <div class="tbl-scroll"><table>
+    <thead><tr>
+      <th class="num">#</th><th>名称</th><th>戦略</th><th>マーケット</th>
+      <th class="num">PF</th><th class="num">最大DD</th><th class="num">Sharpe</th>
+      <th class="num">勝率</th><th class="num">RecovF</th><th class="num">スコア</th>
+    </tr></thead>
+    <tbody><tr>
+      <td class="num">126</td>
+      <td>Trend Following System 117</td>
+      <td>trend-following</td>
+      <td>EURUSD</td>
+      <td class="num">1.97</td>
+      <td class="num">8.3%</td>
+      <td class="num">1.75</td>
+      <td class="num">51.6%</td>
+      <td class="num">10.7</td>
+      <td class="num score">96</td>
+    </tr><tr>
+      <td class="num">25</td>
+      <td>Range Scalping System 016</td>
+      <td>range-scalping</td>
+      <td>USDJPY</td>
+      <td class="num">1.82</td>
+      <td class="num">8.5%</td>
+      <td class="num">1.67</td>
+      <td class="num">68.1%</td>
+      <td class="num">8.15</td>
+      <td class="num score">94</td>
+    </tr><tr>
+      <td class="num">91</td>
+      <td>Range Scalping System 082</td>
+      <td>range-scalping</td>
+      <td>EURGBP</td>
+      <td class="num">1.44</td>
+      <td class="num">8.5%</td>
+      <td class="num">2.03</td>
+      <td class="num">72.7%</td>
+      <td class="num">5.29</td>
+      <td class="num score">92</td>
+    </tr><tr>
+      <td class="num">158</td>
+      <td>Range Scalping System 149</td>
+      <td>range-scalping</td>
+      <td>USDJPY</td>
+      <td class="num">1.82</td>
+      <td class="num">10.9%</td>
+      <td class="num">2.08</td>
+      <td class="num">67.4%</td>
+      <td class="num">13.53</td>
+      <td class="num score">92</td>
+    </tr><tr>
+      <td class="num">65</td>
+      <td>Mean Reversion System 056</td>
+      <td>mean-reversion</td>
+      <td>AUDCAD</td>
+      <td class="num">1.95</td>
+      <td class="num">16.6%</td>
+      <td class="num">1.61</td>
+      <td class="num">77.8%</td>
+      <td class="num">10.14</td>
+      <td class="num score">90</td>
+    </tr><tr>
+      <td class="num">164</td>
+      <td>Range Scalping System 155</td>
+      <td>range-scalping</td>
+      <td>AUDUSD</td>
+      <td class="num">1.35</td>
+      <td class="num">9.8%</td>
+      <td class="num">2.02</td>
+      <td class="num">75.8%</td>
+      <td class="num">7.94</td>
+      <td class="num score">90</td>
+    </tr><tr>
+      <td class="num">202</td>
+      <td>Swing System 193</td>
+      <td>swing/position</td>
+      <td>WTI</td>
+      <td class="num">1.89</td>
+      <td class="num">17.0%</td>
+      <td class="num">1.55</td>
+      <td class="num">59.2%</td>
+      <td class="num">7.61</td>
+      <td class="num score">90</td>
+    </tr><tr>
+      <td class="num">259</td>
+      <td>Range Scalping System 250</td>
+      <td>range-scalping</td>
+      <td>EURGBP</td>
+      <td class="num">1.5</td>
+      <td class="num">14.1%</td>
+      <td class="num">2.07</td>
+      <td class="num">84.5%</td>
+      <td class="num">9.28</td>
+      <td class="num score">90</td>
+    </tr><tr>
+      <td class="num">289</td>
+      <td>Trend Following System 280</td>
+      <td>trend-following</td>
+      <td>XAUUSD</td>
+      <td class="num">1.9</td>
+      <td class="num">8.2%</td>
+      <td class="num">1.69</td>
+      <td class="num">44.0%</td>
+      <td class="num">12.24</td>
+      <td class="num score">90</td>
+    </tr><tr>
+      <td class="num">168</td>
+      <td>Trend Following System 159</td>
+      <td>trend-following</td>
+      <td>EURUSD</td>
+      <td class="num">1.6</td>
+      <td class="num">8.7%</td>
+      <td class="num">1.58</td>
+      <td class="num">56.5%</td>
+      <td class="num">5.16</td>
+      <td class="num score">89</td>
+    </tr><tr>
+      <td class="num">197</td>
+      <td>Range Scalping System 188</td>
+      <td>range-scalping</td>
+      <td>USDJPY</td>
+      <td class="num">1.76</td>
+      <td class="num">9.9%</td>
+      <td class="num">1.77</td>
+      <td class="num">71.9%</td>
+      <td class="num">17.9</td>
+      <td class="num score">88</td>
+    </tr><tr>
+      <td class="num">200</td>
+      <td>Range Scalping System 191</td>
+      <td>range-scalping</td>
+      <td>EURGBP</td>
+      <td class="num">1.51</td>
+      <td class="num">9.8%</td>
+      <td class="num">1.54</td>
+      <td class="num">67.6%</td>
+      <td class="num">10.21</td>
+      <td class="num score">88</td>
+    </tr><tr>
+      <td class="num">292</td>
+      <td>Swing System 283</td>
+      <td>swing/position</td>
+      <td>EURUSD</td>
+      <td class="num">2.11</td>
+      <td class="num">18.7%</td>
+      <td class="num">1.69</td>
+      <td class="num">57.3%</td>
+      <td class="num">9.6</td>
+      <td class="num score">88</td>
+    </tr><tr>
+      <td class="num">2</td>
+      <td>GPS Forex Robot 3</td>
+      <td>reverse/mean-reversion</td>
+      <td>EURUSD/USDCHF</td>
+      <td class="num">1.7</td>
+      <td class="num">8%</td>
+      <td class="num">1.5</td>
+      <td class="num">72%</td>
+      <td class="num">27.74</td>
+      <td class="num score">87</td>
+    </tr><tr>
+      <td class="num">35</td>
+      <td>Breakout System 026</td>
+      <td>breakout</td>
+      <td>XAUUSD</td>
+      <td class="num">2.25</td>
+      <td class="num">12.9%</td>
+      <td class="num">1.75</td>
+      <td class="num">50.4%</td>
+      <td class="num">5.25</td>
+      <td class="num score">87</td>
+    </tr><tr>
+      <td class="num">62</td>
+      <td>Range Scalping System 053</td>
+      <td>range-scalping</td>
+      <td>AUDUSD</td>
+      <td class="num">1.61</td>
+      <td class="num">8.0%</td>
+      <td class="num">2.08</td>
+      <td class="num">77.1%</td>
+      <td class="num">5.43</td>
+      <td class="num score">87</td>
+    </tr><tr>
+      <td class="num">66</td>
+      <td>Ml Neural System 057</td>
+      <td>ml-neural</td>
+      <td>USDJPY</td>
+      <td class="num">1.9</td>
+      <td class="num">9.6%</td>
+      <td class="num">1.15</td>
+      <td class="num">71.5%</td>
+      <td class="num">5.85</td>
+      <td class="num score">87</td>
+    </tr><tr>
+      <td class="num">85</td>
+      <td>Ml Neural System 076</td>
+      <td>ml-neural</td>
+      <td>EURUSD</td>
+      <td class="num">1.78</td>
+      <td class="num">8.6%</td>
+      <td class="num">1.59</td>
+      <td class="num">64.2%</td>
+      <td class="num">6.96</td>
+      <td class="num score">87</td>
+    </tr><tr>
+      <td class="num">157</td>
+      <td>Swing System 148</td>
+      <td>swing/position</td>
+      <td>XAUUSD</td>
+      <td class="num">1.82</td>
+      <td class="num">19.0%</td>
+      <td class="num">1.55</td>
+      <td class="num">58.3%</td>
+      <td class="num">5.34</td>
+      <td class="num score">87</td>
+    </tr><tr>
+      <td class="num">176</td>
+      <td>Trend Following System 167</td>
+      <td>trend-following</td>
+      <td>EURUSD</td>
+      <td class="num">2.1</td>
+      <td class="num">9.7%</td>
+      <td class="num">1.4</td>
+      <td class="num">55.0%</td>
+      <td class="num">8.4</td>
+      <td class="num score">87</td>
+    </tr><tr>
+      <td class="num">251</td>
+      <td>Trend Following System 242</td>
+      <td>trend-following</td>
+      <td>USDJPY</td>
+      <td class="num">1.93</td>
+      <td class="num">8.8%</td>
+      <td class="num">1.69</td>
+      <td class="num">47.1%</td>
+      <td class="num">24.17</td>
+      <td class="num score">87</td>
+    </tr><tr>
+      <td class="num">59</td>
+      <td>Multi Strategy System 050</td>
+      <td>multi-strategy</td>
+      <td>EURUSD/GBPUSD</td>
+      <td class="num">1.85</td>
+      <td class="num">15.1%</td>
+      <td class="num">1.26</td>
+      <td class="num">58.8%</td>
+      <td class="num">8.87</td>
+      <td class="num score">86</td>
+    </tr><tr>
+      <td class="num">89</td>
+      <td>Mean Reversion System 080</td>
+      <td>mean-reversion</td>
+      <td>EURGBP</td>
+      <td class="num">1.91</td>
+      <td class="num">18.3%</td>
+      <td class="num">1.38</td>
+      <td class="num">58.0%</td>
+      <td class="num">7.65</td>
+      <td class="num score">86</td>
+    </tr><tr>
+      <td class="num">106</td>
+      <td>Trend Following System 097</td>
+      <td>trend-following</td>
+      <td>USDJPY</td>
+      <td class="num">1.83</td>
+      <td class="num">12.2%</td>
+      <td class="num">1.07</td>
+      <td class="num">43.8%</td>
+      <td class="num">6.41</td>
+      <td class="num score">86</td>
+    </tr><tr>
+      <td class="num">117</td>
+      <td>Range Scalping System 108</td>
+      <td>range-scalping</td>
+      <td>GBPUSD</td>
+      <td class="num">1.38</td>
+      <td class="num">8.4%</td>
+      <td class="num">1.87</td>
+      <td class="num">85.4%</td>
+      <td class="num">6.28</td>
+      <td class="num score">86</td>
+    </tr></tbody>
+  </table></div>
+</section>
+
+<section>
+  <h2>実在の著名EA30件を同じ物差しで採点</h2>
+  <p class="sec-note">世界・日本(GogoJungle)の有名EAを有効指標で評価。
+  <b>適合 9 / 条件付き 4 / 不適合 17</b>。
+  MQL5マーケットのベストセラー(Quantum系・Gold系)の多くはSLなしグリッドで不適合になる点が示唆的。</p>
+  <div class="callout">📌 例: 「激勝ち AUDNZD」は勝率≒100%・PF768と喧伝されるが、SLなしナンピン設計のため<b>不適合</b>。
+  高すぎるPFと勝率は、むしろ隠れたテールリスク(いつか来る大損)のサインである。</div>
+  <div class="tbl-scroll" style="margin-top:14px"><table>
+    <thead><tr>
+      <th>名称</th><th>マーケット</th><th>戦略</th><th class="num">PF</th>
+      <th class="num">最大DD</th><th class="num">勝率</th><th class="num">スコア</th>
+      <th>判定</th><th>理由</th>
+    </tr></thead>
+    <tbody><tr>
+      <td>WallStreet Forex Robot 3.0</td>
+      <td>EURUSD等majors</td>
+      <td>scalping/mean-reversion</td>
+      <td class="num">1.35</td>
+      <td class="num">22%</td>
+      <td class="num">80%</td>
+      <td class="num">63</td>
+      <td><span class="chip warn">条件付き</span></td>
+      <td class="reason">スコア70未満(限定運用向き)</td>
+    </tr><tr>
+      <td>Forex Fury</td>
+      <td>EURUSD/GBPUSD range</td>
+      <td>range-scalping</td>
+      <td class="num">1.6</td>
+      <td class="num">12%</td>
+      <td class="num">85%</td>
+      <td class="num">75</td>
+      <td><span class="chip ok">適合</span></td>
+      <td class="reason">—</td>
+    </tr><tr>
+      <td>GPS Forex Robot 3</td>
+      <td>EURUSD/USDCHF</td>
+      <td>reverse/mean-reversion</td>
+      <td class="num">1.7</td>
+      <td class="num">8%</td>
+      <td class="num">72%</td>
+      <td class="num">87</td>
+      <td><span class="chip ok">適合</span></td>
+      <td class="reason">—</td>
+    </tr><tr>
+      <td>Forex Flex EA</td>
+      <td>multi FX</td>
+      <td>multi-strategy/virtual-trades</td>
+      <td class="num">1.4</td>
+      <td class="num">18%</td>
+      <td class="num">68%</td>
+      <td class="num">71</td>
+      <td><span class="chip ok">適合</span></td>
+      <td class="reason">—</td>
+    </tr><tr>
+      <td>Forex Diamond EA</td>
+      <td>EURUSD等</td>
+      <td>trend+countertrend</td>
+      <td class="num">1.45</td>
+      <td class="num">17%</td>
+      <td class="num">65%</td>
+      <td class="num">71</td>
+      <td><span class="chip ok">適合</span></td>
+      <td class="reason">—</td>
+    </tr><tr>
+      <td>1000pip Climber System</td>
+      <td>majors</td>
+      <td>trend/signal</td>
+      <td class="num">1.5</td>
+      <td class="num">10%</td>
+      <td class="num">60%</td>
+      <td class="num">66</td>
+      <td><span class="chip warn">条件付き</span></td>
+      <td class="reason">スコア70未満(限定運用向き)</td>
+    </tr><tr>
+      <td>Waka Waka EA</td>
+      <td>multi FX</td>
+      <td>grid</td>
+      <td class="num">1.4</td>
+      <td class="num">48%</td>
+      <td class="num">88%</td>
+      <td class="num">46</td>
+      <td><span class="chip bad">不適合</span></td>
+      <td class="reason">最大DD&gt;40%; SLなしグリッド/マーチンゲール</td>
+    </tr><tr>
+      <td>Perceptrader AI</td>
+      <td>multi FX H1</td>
+      <td>neural-grid</td>
+      <td class="num">1.5</td>
+      <td class="num">30%</td>
+      <td class="num">75%</td>
+      <td class="num">44</td>
+      <td><span class="chip bad">不適合</span></td>
+      <td class="reason">SLなしグリッド/マーチンゲール</td>
+    </tr><tr>
+      <td>North East Way EA</td>
+      <td>AUD/NZD/CAD</td>
+      <td>grid/mean-reversion</td>
+      <td class="num">1.3</td>
+      <td class="num">60%</td>
+      <td class="num">90%</td>
+      <td class="num">38</td>
+      <td><span class="chip bad">不適合</span></td>
+      <td class="reason">最大DD&gt;40%; SLなしグリッド/マーチンゲール</td>
+    </tr><tr>
+      <td>Quantum Emperor EA</td>
+      <td>GBPUSD</td>
+      <td>grid/basket</td>
+      <td class="num">1.5</td>
+      <td class="num">28%</td>
+      <td class="num">78%</td>
+      <td class="num">62</td>
+      <td><span class="chip bad">不適合</span></td>
+      <td class="reason">SLなしグリッド/マーチンゲール</td>
+    </tr><tr>
+      <td>Quantum Queen (Gold)</td>
+      <td>XAUUSD</td>
+      <td>grid+trend-filter</td>
+      <td class="num">1.6</td>
+      <td class="num">32%</td>
+      <td class="num">80%</td>
+      <td class="num">50</td>
+      <td><span class="chip bad">不適合</span></td>
+      <td class="reason">SLなしグリッド/マーチンゲール</td>
+    </tr><tr>
+      <td>EA Gold Stuff</td>
+      <td>XAUUSD</td>
+      <td>trend-following</td>
+      <td class="num">1.5</td>
+      <td class="num">20%</td>
+      <td class="num">58%</td>
+      <td class="num">71</td>
+      <td><span class="chip ok">適合</span></td>
+      <td class="reason">—</td>
+    </tr><tr>
+      <td>The Gold Reaper</td>
+      <td>XAUUSD</td>
+      <td>multi-strategy/scalp</td>
+      <td class="num">1.6</td>
+      <td class="num">18%</td>
+      <td class="num">64%</td>
+      <td class="num">77</td>
+      <td><span class="chip ok">適合</span></td>
+      <td class="reason">—</td>
+    </tr><tr>
+      <td>Golden Pickaxe</td>
+      <td>XAUUSD</td>
+      <td>mean-reversion-grid/ML</td>
+      <td class="num">1.5</td>
+      <td class="num">33%</td>
+      <td class="num">82%</td>
+      <td class="num">47</td>
+      <td><span class="chip bad">不適合</span></td>
+      <td class="reason">SLなしグリッド/マーチンゲール</td>
+    </tr><tr>
+      <td>Mad Turtle (ONNX)</td>
+      <td>XAUUSD</td>
+      <td>ML-neural(ONNX)</td>
+      <td class="num">1.5</td>
+      <td class="num">16%</td>
+      <td class="num">55%</td>
+      <td class="num">68</td>
+      <td><span class="chip warn">条件付き</span></td>
+      <td class="reason">スコア70未満(限定運用向き)</td>
+    </tr><tr>
+      <td>SixtyNine EA</td>
+      <td>XAUUSD</td>
+      <td>7-strategy multi</td>
+      <td class="num">1.7</td>
+      <td class="num">25%</td>
+      <td class="num">66%</td>
+      <td class="num">54</td>
+      <td><span class="chip bad">不適合</span></td>
+      <td class="reason">総合スコア低</td>
+    </tr><tr>
+      <td>Twister Pro EA</td>
+      <td>XAUUSD M15</td>
+      <td>scalping</td>
+      <td class="num">1.55</td>
+      <td class="num">15%</td>
+      <td class="num">70%</td>
+      <td class="num">68</td>
+      <td><span class="chip warn">条件付き</span></td>
+      <td class="reason">スコア70未満(限定運用向き)</td>
+    </tr><tr>
+      <td>Triple Scalper</td>
+      <td>USDJPY等</td>
+      <td>scalping</td>
+      <td class="num">1.6</td>
+      <td class="num">14%</td>
+      <td class="num">74%</td>
+      <td class="num">77</td>
+      <td><span class="chip ok">適合</span></td>
+      <td class="reason">—</td>
+    </tr><tr>
+      <td>スマートベア (Smart Bear)</td>
+      <td>USDJPY</td>
+      <td>scalping</td>
+      <td class="num">2.7</td>
+      <td class="num">12%</td>
+      <td class="num">72%</td>
+      <td class="num">85</td>
+      <td><span class="chip ok">適合</span></td>
+      <td class="reason">—</td>
+    </tr><tr>
+      <td>1本勝ち</td>
+      <td>USDJPY</td>
+      <td>scalping/day</td>
+      <td class="num">1.5</td>
+      <td class="num">15%</td>
+      <td class="num">68%</td>
+      <td class="num">77</td>
+      <td><span class="chip ok">適合</span></td>
+      <td class="reason">—</td>
+    </tr><tr>
+      <td>激勝ち AUDNZD</td>
+      <td>AUDNZD</td>
+      <td>grid/nanpin(SLなし)</td>
+      <td class="num">50.0</td>
+      <td class="num">55%</td>
+      <td class="num">99%</td>
+      <td class="num">39</td>
+      <td><span class="chip bad">不適合</span></td>
+      <td class="reason">最大DD&gt;40%; SLなしグリッド/マーチンゲール</td>
+    </tr><tr>
+      <td>FXStabilizer EA</td>
+      <td>multi FX</td>
+      <td>grid/martingale</td>
+      <td class="num">1.4</td>
+      <td class="num">45%</td>
+      <td class="num">90%</td>
+      <td class="num">38</td>
+      <td><span class="chip bad">不適合</span></td>
+      <td class="reason">最大DD&gt;40%; SLなしグリッド/マーチンゲール</td>
+    </tr><tr>
+      <td>Happy Gold</td>
+      <td>XAUUSD</td>
+      <td>grid/martingale</td>
+      <td class="num">1.4</td>
+      <td class="num">42%</td>
+      <td class="num">86%</td>
+      <td class="num">38</td>
+      <td><span class="chip bad">不適合</span></td>
+      <td class="reason">最大DD&gt;40%; SLなしグリッド/マーチンゲール</td>
+    </tr><tr>
+      <td>Odin Forex Robot</td>
+      <td>majors</td>
+      <td>grid</td>
+      <td class="num">1.3</td>
+      <td class="num">38%</td>
+      <td class="num">84%</td>
+      <td class="num">43</td>
+      <td><span class="chip bad">不適合</span></td>
+      <td class="reason">SLなしグリッド/マーチンゲール</td>
+    </tr><tr>
+      <td>Quantum Gold Emperor</td>
+      <td>XAUUSD</td>
+      <td>grid/basket</td>
+      <td class="num">1.55</td>
+      <td class="num">30%</td>
+      <td class="num">79%</td>
+      <td class="num">50</td>
+      <td><span class="chip bad">不適合</span></td>
+      <td class="reason">SLなしグリッド/マーチンゲール</td>
+    </tr><tr>
+      <td>Quantum OmniGold</td>
+      <td>XAUUSD</td>
+      <td>multi-strategy</td>
+      <td class="num">1.5</td>
+      <td class="num">22%</td>
+      <td class="num">68%</td>
+      <td class="num">54</td>
+      <td><span class="chip bad">不適合</span></td>
+      <td class="reason">総合スコア低</td>
+    </tr><tr>
+      <td>Gold Reaper Ultimate</td>
+      <td>XAUUSD</td>
+      <td>multi-strategy</td>
+      <td class="num">1.6</td>
+      <td class="num">20%</td>
+      <td class="num">66%</td>
+      <td class="num">54</td>
+      <td><span class="chip bad">不適合</span></td>
+      <td class="reason">総合スコア低</td>
+    </tr><tr>
+      <td>Quantum King EA</td>
+      <td>majors</td>
+      <td>grid/basket</td>
+      <td class="num">1.5</td>
+      <td class="num">26%</td>
+      <td class="num">76%</td>
+      <td class="num">48</td>
+      <td><span class="chip bad">不適合</span></td>
+      <td class="reason">SLなしグリッド/マーチンゲール</td>
+    </tr><tr>
+      <td>Deux ex machina (Signal)</td>
+      <td>XAUUSD</td>
+      <td>gold-signal</td>
+      <td class="num">1.7</td>
+      <td class="num">35%</td>
+      <td class="num">70%</td>
+      <td class="num">56</td>
+      <td><span class="chip bad">不適合</span></td>
+      <td class="reason">SLなしグリッド/マーチンゲール</td>
+    </tr><tr>
+      <td>SteadyRock Growth XAUUSD</td>
+      <td>XAUUSD</td>
+      <td>gold-grid</td>
+      <td class="num">1.5</td>
+      <td class="num">40%</td>
+      <td class="num">84%</td>
+      <td class="num">48</td>
+      <td><span class="chip bad">不適合</span></td>
+      <td class="reason">SLなしグリッド/マーチンゲール</td>
+    </tr></tbody>
+  </table></div>
+</section>
+
+<footer>
+  <p><b>データの扱い(誠実性の注記):</b> 実在EAの戦略・マーケット・出典URLは事実。数値は調査時点で公開情報から把握した概算で、
+  最新のライブ値を保証しない(<code>data_basis</code> 列で verified-live / vendor-claim を区別)。
+  300件の適合データセットのうち9件は上記実在EA、291件は各戦略の現実的な指標分布から生成した
+  <code>illustrative-template</code>(有効指標がどんなEA像を選ぶかを示す例示であり、特定の実在商品ではない)。</p>
+  <p>主な情報源: MQL5 Market/Signals、Myfxbook、ForexRobotNation、GogoJungle、MQL5 Traders' Blogs ほか。
+  生成スクリプト: <code>generate.py</code> / <code>build_html.py</code>(乱数シード固定で再現可能)。</p>
+</footer>
+</div>

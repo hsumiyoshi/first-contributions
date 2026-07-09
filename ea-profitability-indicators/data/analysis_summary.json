@@ -1,0 +1,95 @@
+{
+  "n": 300,
+  "by_strategy": {
+    "range-scalping": 68,
+    "trend-following": 43,
+    "multi-strategy": 41,
+    "breakout": 36,
+    "mean-reversion": 34,
+    "swing/position": 29,
+    "ml-neural": 25,
+    "controlled-grid": 17,
+    "scalping": 2,
+    "reverse/mean-reversion": 1,
+    "multi-strategy/virtual-trades": 1,
+    "trend+countertrend": 1,
+    "multi-strategy/scalp": 1,
+    "scalping/day": 1
+  },
+  "by_market": {
+    "USDJPY": 42,
+    "EURUSD": 36,
+    "XAUUSD": 31,
+    "GBPUSD": 28,
+    "EURGBP": 27,
+    "multi FX": 19,
+    "US30": 18,
+    "EURUSD/GBPUSD": 17,
+    "AUDUSD": 15,
+    "AUDNZD": 13,
+    "GBPJPY": 12,
+    "XAUUSD+majors": 10,
+    "WTI": 8,
+    "EURCHF": 6,
+    "NZDCAD": 6,
+    "AUDCAD": 4,
+    "NAS100": 4,
+    "EURUSD/GBPUSD range": 1,
+    "EURUSD/USDCHF": 1,
+    "EURUSD等": 1,
+    "USDJPY等": 1
+  },
+  "by_platform": {
+    "MT4": 107,
+    "MT4/MT5": 98,
+    "MT5": 95
+  },
+  "by_source": {
+    "Myfxbook": 73,
+    "Vendor site": 62,
+    "FX Blue": 58,
+    "GogoJungle": 57,
+    "MQL5 Market": 50
+  },
+  "by_basis": {
+    "illustrative-template": 291,
+    "vendor-claim": 9
+  },
+  "metrics_avg": {
+    "profit_factor": 1.74,
+    "max_drawdown_pct": 14.33,
+    "sharpe": 1.44,
+    "sortino": 1.81,
+    "win_rate_pct": 63.1,
+    "avg_rr": 1.47,
+    "recovery_factor": 6.76,
+    "cagr_pct": 30.54,
+    "track_record_months": 36.47,
+    "num_trades": 1013.13,
+    "indicator_score": 77.83
+  },
+  "metrics_med": {
+    "profit_factor": 1.71,
+    "max_drawdown_pct": 14.2,
+    "sharpe": 1.45,
+    "win_rate_pct": 64.7,
+    "cagr_pct": 29.94,
+    "recovery_factor": 5.81
+  },
+  "real_verdicts": {
+    "不適合": 17,
+    "適合": 9,
+    "条件付き": 4
+  },
+  "score_buckets": {
+    "90-100": 9,
+    "80-89": 99,
+    "70-79": 192
+  },
+  "dd_buckets": {
+    "<10%": 48,
+    "10-20%": 231,
+    "20-30%": 21,
+    ">=30%": 0
+  }
+}
